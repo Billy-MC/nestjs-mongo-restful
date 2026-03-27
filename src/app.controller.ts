@@ -6,13 +6,13 @@ import { AppService } from './app.service';
 @ApiTags('app')
 @Controller()
 export class AppController {
-  constructor(private readonly appService: AppService) {}
+	constructor(private readonly appService: AppService) {}
 
-  @Public()
-  @Version('1')
-  @Get()
-  @ApiOperation({ summary: 'Get welcome message' })
-  getHello(): string {
-    return this.appService.getHello();
-  }
+	@Public()
+	@Version('1')
+	@Get()
+	@ApiOperation({ summary: 'Get welcome message' })
+	getHello(): string {
+		return this.appService.getHello();
+	}
 }

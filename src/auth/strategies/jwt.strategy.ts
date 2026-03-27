@@ -9,20 +9,20 @@ import { User, type UserDocument } from '../schemas/user.schema';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
-  constructor(
-    @InjectModel(User.name) private readonly userModel: Model<UserDocument>,
-    configService: ConfigService,
-  ) {
-    super({
-      jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
-      ignoreExpiration: false,
-      secretOrKey: configService.getOrThrow<string>('jwt.secret'),
-    });
-  }
+	constructor(
+		@InjectModel(User.name) private readonly userModel: Model<UserDocument>,
+		configService: ConfigService,
+	) {
+		super({
+			jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
+			ignoreExpiration: false,
+			secretOrKey: configService.getOrThrow<string>('jwt.secret'),
+		});
+	}
 
-  async validate(payload: JwtPayload): Promise<UserDocument> {
-    const user = await this.userModel.findById(payload.sub).exec();
-    if (!user) throw new UnauthorizedException('User no longer exists');
-    return user;
-  }
+	async validate(payload: JwtPayload): Promise<UserDocument> {
+		const user = await this.userModel.findById(payload.sub).exec();
+		if (!user) throw new UnauthorizedException('User no longer exists');
+		return user;
+	}
 }

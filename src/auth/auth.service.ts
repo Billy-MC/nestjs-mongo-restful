@@ -1,9 +1,4 @@
-import {
-  ConflictException,
-  Injectable,
-  Logger,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { ConflictException, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { InjectModel } from '@nestjs/mongoose';
@@ -18,48 +13,45 @@ const SALT_ROUNDS = 12;
 
 @Injectable()
 export class AuthService {
-  private readonly logger = new Logger(AuthService.name);
+	private readonly logger = new Logger(AuthService.name);
 
-  constructor(
-    @InjectModel(User.name) private readonly userModel: Model<UserDocument>,
-    private readonly jwtService: JwtService,
-    private readonly configService: ConfigService,
-  ) {}
+	constructor(
+		@InjectModel(User.name) private readonly userModel: Model<UserDocument>,
+		private readonly jwtService: JwtService,
+		private readonly configService: ConfigService,
+	) {}
 
-  async signUp(dto: AuthCredentialsDto): Promise<void> {
-    const { username, password } = dto;
+	async signUp(dto: AuthCredentialsDto): Promise<void> {
+		const { username, password } = dto;
 
-    const existing = await this.userModel.findOne({ username }).exec();
-    if (existing) throw new ConflictException('Username already exists');
+		const existing = await this.userModel.findOne({ username }).exec();
+		if (existing) throw new ConflictException('Username already exists');
 
-    const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
-    (await this.userModel.create({
-      username,
-      password: hashedPassword,
-    })) as UserDocument;
-    this.logger.log(`New user registered: ${username}`);
-  }
+		const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
+		(await this.userModel.create({
+			username,
+			password: hashedPassword,
+		})) as UserDocument;
+		this.logger.log(`New user registered: ${username}`);
+	}
 
-  async signIn(dto: AuthCredentialsDto): Promise<AuthResponseDto> {
-    const { username, password } = dto;
+	async signIn(dto: AuthCredentialsDto): Promise<AuthResponseDto> {
+		const { username, password } = dto;
 
-    // explicitly select password (excluded by default via schema)
-    const user = await this.userModel
-      .findOne({ username })
-      .select('+password')
-      .exec();
+		// explicitly select password (excluded by default via schema)
+		const user = await this.userModel.findOne({ username }).select('+password').exec();
 
-    if (!user || !(await bcrypt.compare(password, user.password))) {
-      throw new UnauthorizedException('Invalid credentials');
-    }
+		if (!user || !(await bcrypt.compare(password, user.password))) {
+			throw new UnauthorizedException('Invalid credentials');
+		}
 
-    const payload: JwtPayload = {
-      sub: String(user._id),
-      username: user.username,
-    };
-    const accessToken = this.jwtService.sign(payload);
-    const expiresIn = this.configService.get<string>('jwt.expiresIn') ?? '7d';
+		const payload: JwtPayload = {
+			sub: String(user._id),
+			username: user.username,
+		};
+		const accessToken = this.jwtService.sign(payload);
+		const expiresIn = this.configService.get<string>('jwt.expiresIn') ?? '7d';
 
-    return { accessToken, expiresIn };
-  }
+		return { accessToken, expiresIn };
+	}
 }
